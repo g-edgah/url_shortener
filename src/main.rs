@@ -1,8 +1,10 @@
 mod routes;
 
+
 use axum::Router;
+use axum::routing::get;
 use std::error::Error;
-use tracing_subscriber::layer::SubscriberInitExt;
+use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use crate::routes::health;
 
@@ -16,8 +18,14 @@ async fn main() -> Result<(), Box<dyn Error>> {
         .with(tracing_subscriber::fmt::layer())
         .init();
 
+    let (prometheus_layer, metric_handle) = PrometheusMetricLayer::pair();
+     
+
     let app = Router::new()
+    .route("metrics", get(|| async move {metric_handle.render()})) 
         .route("/health", get(health));
+        layer(TraceLayer::new_for_http())
+        .layer(prometheus_layer);
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000")
         .await
@@ -30,9 +38,10 @@ async fn main() -> Result<(), Box<dyn Error>> {
         .expect("Could not convert listener address to local address")
     );
 
+
     axum::serve(listener, app)
         .await
-        .expect("could not fully create server")
+        .expect("could not fully create server");
 
     Ok(())
 }
