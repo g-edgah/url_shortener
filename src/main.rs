@@ -4,6 +4,8 @@ mod routes;
 use axum::Router;
 use axum::routing::get;
 use axum_prometheus::PrometheusMetricLayer;
+use dotenvy::dotenv;
+use sqlx::postgres::PgPoolOptions;
 use tower_http::trace::TraceLayer;
 use std::error::Error;
 use tracing_subscriber::layer::SubscriberExt;
@@ -12,6 +14,11 @@ use crate::routes::health;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
+
+    // importing env variables
+    dotenv().ok();
+
+    
     tracing_subscriber::registry()
         .with(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -22,6 +29,15 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
     let (prometheus_layer, metric_handle) = PrometheusMetricLayer::pair();
      
+
+    // database
+    let db_url = std::env::var("DATABASE_URL").expect("DATABASE_URL is a required environment variable");
+
+    let db = PgPoolOptions::new()
+        .max_connections(20)
+        .connect(&db_url)
+        .await?;
+
 
     let app = Router::new()
     .route("/metrics", get(|| async move {metric_handle.render()})) 
