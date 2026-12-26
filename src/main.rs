@@ -3,6 +3,8 @@ mod routes;
 
 use axum::Router;
 use axum::routing::get;
+use axum_prometheus::PrometheusMetricLayer;
+use tower_http::trace::TraceLayer;
 use std::error::Error;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
@@ -22,9 +24,9 @@ async fn main() -> Result<(), Box<dyn Error>> {
      
 
     let app = Router::new()
-    .route("metrics", get(|| async move {metric_handle.render()})) 
-        .route("/health", get(health));
-        layer(TraceLayer::new_for_http())
+    .route("/metrics", get(|| async move {metric_handle.render()})) 
+        .route("/health", get(health))
+        .layer(TraceLayer::new_for_http())
         .layer(prometheus_layer);
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000")

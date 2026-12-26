@@ -1,1 +1,47 @@
-/target
+# Rust build artifacts
+/target/
+**/*.rs.bk
+*.pdb
+
+# Cargo
+Cargo.lock
+# ^ Remove the line above if this is a binary (application) crate.
+#   For binaries, Cargo.lock SHOULD be committed. For libraries, ignore it.
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Docker local overrides
+docker-compose.override.yml
+compose.override.yml
+
+# Local database / volume data (if you ever bind-mount data locally)
+/db/data/
+/db/pgdata/
+*.sqlite
+*.db
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+/logs/
+
+# Coverage / test artifacts
+/coverage/
+*.profraw
+*.profdata
+
+# SQLx offline query cache (optional — commit if you use `cargo sqlx prepare`)
+# .sqlx/
