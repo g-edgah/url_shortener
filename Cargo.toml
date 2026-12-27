@@ -9,6 +9,8 @@ axum-prometheus = "0.11.0"
 dotenvy = "0.15.7"
 metrics = "0.25.1"
 metrics-exporter-prometheus = "0.19.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 sqlx = { version = "0.9.1", features = ["runtime-tokio", "tls-rustls", "postgres"] }
 tokio = { version = "1.55.0", features = ["full"] }
 tower = "0.5.3"

@@ -40,10 +40,11 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
 
     let app = Router::new()
-    .route("/metrics", get(|| async move {metric_handle.render()})) 
+        .route("/metrics", get(|| async move {metric_handle.render()})) 
         .route("/health", get(health))
         .layer(TraceLayer::new_for_http())
-        .layer(prometheus_layer);
+        .layer(prometheus_layer)
+        .with_state(db);
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000")
         .await
