@@ -31,7 +31,7 @@ pub struct LinkTarget {
 }
 
 fn generate_id() -> String {
-    let random_number = rand::rng().random_range(0..u32::MAX);
+    let random_number = rand::rng().random_range(0..=u32::MAX);
     general_purpose::URL_SAFE_NO_PAD.encode(random_number.to_string())
 }
 

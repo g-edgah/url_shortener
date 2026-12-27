@@ -11,7 +11,7 @@ pub fn internal_error<E>(err: E) -> (StatusCode, String)
 
         let labels = [("error", format!("{}!", err))];
 
-        counter!("request_error", &labels);
+        counter!("request_error", &labels).increment(1);
 
         (StatusCode::INTERNAL_SERVER_ERROR, err.to_string())
 }
