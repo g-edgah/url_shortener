@@ -1,6 +1,5 @@
 use axum::http::StatusCode;
-use std::error::Error;
-use metrics::increment_counter;
+use metrics::counter;
 
 
 pub fn internal_error<E>(err: E) -> (StatusCode, String)
@@ -12,7 +11,7 @@ pub fn internal_error<E>(err: E) -> (StatusCode, String)
 
         let labels = [("error", format!("{}!", err))];
 
-        increment_counter!("request_error", &labels);
+        counter!("request_error", &labels);
 
         (StatusCode::INTERNAL_SERVER_ERROR, err.to_string())
 }
