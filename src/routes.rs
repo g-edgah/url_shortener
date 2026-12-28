@@ -1,5 +1,5 @@
 use axum::Json;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::body::Body;
 use axum::response::{IntoResponse, Response};
 use axum::extract::{Path, State};
@@ -11,6 +11,8 @@ use serde;
 use url::Url;
 
 use crate::utils::internal_error;
+
+
 
 const DEFAULT_CACHE_CONTROL_HEADER_VALUE: &str = "public, max-age=300, s-maxage=300, stale-while-revalidate=300, stale-if-error=300";
 
@@ -30,10 +32,13 @@ pub struct LinkTarget {
 
 }
 
+
+
 fn generate_id() -> String {
     let random_number = rand::rng().random_range(0..=u32::MAX);
     general_purpose::URL_SAFE_NO_PAD.encode(random_number.to_string())
 }
+
 
 
 pub async fn health() -> impl IntoResponse {
@@ -41,9 +46,11 @@ pub async fn health() -> impl IntoResponse {
 }
 
 
+
 pub async fn redirect(
     State(pool): State<PgPool>,
-    Path(requested_link): Path<String>
+    Path(requested_link): Path<String>,
+    headers: HeaderMap
 ) -> Result<Response, (StatusCode, String)> {
 
     let select_timeout = tokio::time::Duration::from_millis(300);
@@ -69,6 +76,39 @@ pub async fn redirect(
         link.target_url
     );
 
+    let referer_header = headers
+        .get("referer")
+        .map(|value| value.to_str().unwrap_or_default().to_string());
+
+    let user_agent_header = headers
+        .get("user-agent")
+        .map(|value| value.to_str().unwrap_or_default().to_string());
+
+    let insert_statistics_timeout = tokio::time::Duration::from_millis(300);
+
+    let saved_statistic = tokio::time::timeout(
+        insert_statistics_timeout,
+        sqlx::query(
+            r#"
+                insert into link_statistics(link_id, referer, user_agent) values($1, $2, $3)
+            "#
+        )
+            .bind(&requested_link, )
+            .bind(&referer_header)
+            .bind(&user_agent_header)
+            .execute(&pool),
+    )
+    .await; //no error mapping because a failed statistics recording is not worth stopping the entire app for. we handle the errors below without stopping the app
+
+    match saved_statistic {
+        //timeout error
+        Err(elapsed) => tracing::error!("saving new link click statistic resulted in a timeout: {}", elapsed),
+        // result returned but its an error maybe a db error for example
+        Ok(Err(err)) => tracing::error!("Saving a link click statististic failed with the error: {}", err),
+        // result came back and is ok and every other possibility
+        _  => tracing::debug!("saving link click completed successfully")
+    }
+
     Ok(Response::builder()
         .status(StatusCode::TEMPORARY_REDIRECT)
         .header("location", link.target_url)
@@ -76,6 +116,7 @@ pub async fn redirect(
         .body(Body::empty())
         .expect("this response should always be constructable"))
 }
+
 
 
 pub async fn create_link(
@@ -119,6 +160,8 @@ pub async fn create_link(
 
 }
 
+
+
 pub async fn update_link (
     State(pool): State<PgPool>,
     Path(link_id): Path<String>,
@@ -156,4 +199,4 @@ pub async fn update_link (
 
     Ok(Json(link)) 
 
-}
+}  
