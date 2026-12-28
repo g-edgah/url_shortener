@@ -11,7 +11,7 @@ use tower_http::trace::TraceLayer;
 use std::error::Error;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
-use crate::routes::{health, redirect, create_link, update_link};
+use crate::routes::{health, redirect, create_link, update_link, get_link_statistics};
 
 
 #[tokio::main]

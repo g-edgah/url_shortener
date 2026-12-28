@@ -29,7 +29,14 @@ pub struct Link {
 #[serde(rename_all = "camelCase")]
 pub struct LinkTarget {
     pub target_url: String,
+}
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CountedLinkStatistic {
+    pub amount: Option<i64>,
+    pub referer: Option<String>,
+    pub user_agent: Option<String>
 }
 
 
@@ -53,6 +60,7 @@ pub async fn redirect(
     headers: HeaderMap
 ) -> Result<Response, (StatusCode, String)> {
 
+    //redirect based on /{id}
     let select_timeout = tokio::time::Duration::from_millis(300);
 
     let link = tokio::time::timeout(
@@ -76,6 +84,8 @@ pub async fn redirect(
         link.target_url
     );
 
+
+    // taking statistics of links clicked
     let referer_header = headers
         .get("referer")
         .map(|value| value.to_str().unwrap_or_default().to_string());
@@ -106,9 +116,15 @@ pub async fn redirect(
         // result returned but its an error maybe a db error for example
         Ok(Err(err)) => tracing::error!("Saving a link click statististic failed with the error: {}", err),
         // result came back and is ok and every other possibility
-        _  => tracing::debug!("saving link click completed successfully")
-    }
+        _  => tracing::debug!("saving link click completed successfully with id: {}, referer: {}, and user_agent: {}",
+                requested_link,
+                referer_header.unwrap_or_default(),
+                user_agent_header.unwrap_or_default()
+            )
+    };
 
+
+    // response
     Ok(Response::builder()
         .status(StatusCode::TEMPORARY_REDIRECT)
         .header("location", link.target_url)
@@ -200,3 +216,31 @@ pub async fn update_link (
     Ok(Json(link)) 
 
 }  
+
+
+pub async fn get_link_statistics (
+    State(pool): State<PgPool>,
+    Path(link_id): Path<String>,
+) -> Result<Json<Vec<CountedLinkStatistic>>, (StatusCode, String)> {
+
+    let fetch_statistics_timeout = tokio::time::Duration::from_millis(300);
+
+    let statistics = tokio::time::timeout(
+        fetch_statistics_timeout,
+        sqlx::query_as!(
+            CountedLinkStatistic,
+            r#"
+                select count(*) as amount, referer, user_agent from link_statistics group by link_id, referer, user_agent having link_id = $1
+            "#,
+            &link_id
+        )
+        .fetch_all(&pool)
+        
+    )
+    .await.map_err(internal_error)?
+    .map_err(internal_error)?;
+
+    tracing::debug!("statistics for link with id {} requested", link_id);
+
+    Ok(Json(statistics))
+}
