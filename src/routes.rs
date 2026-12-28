@@ -110,6 +110,10 @@ pub async fn redirect(
     )
     .await; //no error mapping because a failed statistics recording is not worth stopping the entire app for. we handle the errors below without stopping the app
 
+    println!("requested link just after saving statistic: {}", &requested_link);
+
+    print!("data to be saved \n id: {}, \n referer_header: {}, \nuser_agent_header: {}", &requested_link, referer_header.clone().unwrap_or_default(), &user_agent_header.clone().unwrap_or_default());
+
     match saved_statistic {
         //timeout error
         Err(elapsed) => tracing::error!("saving new link click statistic resulted in a timeout: {}", elapsed),

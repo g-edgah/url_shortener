@@ -44,6 +44,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let app = Router::new()
         .route("/create", post(create_link))
         .route("/{id}", patch(update_link).get(redirect))
+        .route("/statistics/{id}", get(get_link_statistics))
         .route("/metrics", get(|| async move {metric_handle.render()})) 
         .route("/health", get(health))
         .layer(TraceLayer::new_for_http())

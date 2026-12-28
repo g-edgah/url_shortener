@@ -1,6 +1,6 @@
 create table if not exists link_statistics
 (
-    id          text not null primary key,
+    id          serial primary key,
     link_id     text not null,
     referer     text,
     user_agent  text,
