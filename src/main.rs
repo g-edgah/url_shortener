@@ -3,7 +3,7 @@ mod utils;
 mod auth;
 
 
-use axum::Router;
+use axum::{Router, middleware};
 use axum::routing::{get, post, patch};
 use axum_prometheus::PrometheusMetricLayer;
 use dotenvy::dotenv;
@@ -13,6 +13,7 @@ use std::error::Error;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use crate::routes::{health, redirect, create_link, update_link, get_link_statistics};
+use crate::auth::auth;
 
 
 #[tokio::main]
@@ -44,8 +45,14 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
     let app = Router::new()
         .route("/create", post(create_link))
-        .route("/{id}", patch(update_link).get(redirect))
         .route("/statistics/{id}", get(get_link_statistics))
+        .route_layer(middleware::from_fn_with_state(db.clone(), auth))
+        .route( 
+            "/{id}", 
+                patch(update_link)
+                .route_layer(middleware::from_fn_with_state(db.clone(), auth))
+                .get(redirect)
+        )
         .route("/metrics", get(|| async move {metric_handle.render()})) 
         .route("/health", get(health))
         .layer(TraceLayer::new_for_http())
