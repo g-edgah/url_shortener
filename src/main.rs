@@ -1,5 +1,6 @@
 mod routes;
 mod utils;
+mod auth;
 
 
 use axum::Router;
