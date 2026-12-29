@@ -58,6 +58,9 @@ pub async fn auth (
 
 
         if !bool::from(provided_key.ct_eq(expected_key)) {
+
+            //println!("provided=|{}| stored=|{}|", hex::encode(&provided_api_key), setting.encrypted_global_api_key);
+
             tracing::error!("Unauthenticated call to api: incorrect key provided");
 
             counter!("unauthenticated_calls_count", &labels).increment(1);
